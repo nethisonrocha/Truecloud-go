@@ -168,12 +168,17 @@ go test -v ./internal/usecase/      # só os testes do caso de uso
 
 ### Executando sem Go instalado (via Docker)
 
+O `Dockerfile` tem um estágio `test`, usado só para testes. Ele não entra no `docker compose up`.
+
 ```bash
-docker build --target builder -t truecloud-orders-test .
+docker build --target test -t truecloud-orders-test .
 docker run --rm --network none truecloud-orders-test go test -v ./...
+docker run --rm --network none truecloud-orders-test go test -race ./...   # com o detector de corrida
 ```
 
 O `--network none` deixa o contêiner sem rede nenhuma, o que mostra que os testes não dependem de servidor nem de banco.
+
+O `-race` ativa o detector de corrida do Go. Ele importa aqui porque a aplicação roda os servidores REST, GraphQL e gRPC em goroutines ao mesmo tempo, e os testes do adaptador sobem servidores concorrentes. O detector precisa de CGO, então o estágio `test` instala `gcc` e `musl-dev` e usa `CGO_ENABLED=1`. O binário de produção continua compilado com `CGO_ENABLED=0`, estático. Para rodar `go test -race ./...` fora do Docker, é preciso ter um compilador C instalado.
 
 ### Como interpretar os resultados
 
@@ -185,5 +190,6 @@ O `--network none` deixa o contêiner sem rede nenhuma, o que mostra que os test
 - `PASS` em `TestAllAdaptersShareTheSameListOrdersUseCase`: uma chamada em cada protocolo gera exatamente 3 leituras no mesmo repositório, e as três respostas são idênticas campo a campo.
 - `PASS` em `TestAllAdaptersReturnEmptyListForEmptyRepository`: repositório vazio dá lista vazia, sem erro, nos três protocolos.
 - `PASS` em `TestReadErrorReachesEveryAdapter`: a falha de leitura vira HTTP `500` no REST, erro no GraphQL e `codes.Internal` no gRPC.
+- Com `-race`, a saída `WARNING: DATA RACE` indica acesso concorrente sem sincronização, e o pacote falha. Sem esse aviso, `ok` em todos os pacotes indica que não houve corrida nos caminhos exercitados pelos testes.
 - `ok  <pacote>` ao final indica que todos os testes do pacote passaram. `[no test files]` aparece nos pacotes sem testes (`cmd`, `config`, código gerado) e não é falha.
 - `--- FAIL: <Teste>` seguido de `FAIL <pacote>` indica falha. A linha logo acima mostra o arquivo, a linha e a mensagem com o valor esperado e o obtido. O comando termina com código de saída diferente de zero.

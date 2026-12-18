@@ -1,0 +1,46 @@
+# Nome fixo do projeto: a rede fica sempre truecloud-orders_default, qualquer que seja a pasta do clone.
+name: truecloud-orders
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-orders}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      # -h 127.0.0.1 testa via TCP: o servidor temporário da primeira inicialização só escuta no socket Unix.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U ${DB_USER:-postgres} -d ${DB_NAME:-orders}"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    # Reconstrói a imagem em todo `docker compose up` (rápido com cache), evitando rodar uma imagem antiga.
+    pull_policy: build
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_HOST: postgres
+      DB_PORT: "5432"
+      DB_USER: ${DB_USER:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      DB_NAME: ${DB_NAME:-orders}
+      DB_SSLMODE: disable
+      REST_PORT: "8000"
+      GRAPHQL_PORT: "8080"
+      GRPC_PORT: "50051"
+    # Portas do host configuráveis em caso de conflito (ex.: GRAPHQL_HOST_PORT=8081 docker compose up).
+    ports:
+      - "${REST_HOST_PORT:-8000}:8000"
+      - "${GRAPHQL_HOST_PORT:-8080}:8080"
+      - "${GRPC_HOST_PORT:-50051}:50051"
+
+volumes:
+  postgres_data:

@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+package pb;
+
+option go_package = "github.com/truecloud-challenge/orders/internal/infra/grpc/pb";
+
+message Blank {}
+
+message Order {
+  string id = 1;
+  string customer_name = 2;
+  // Valores monetários em texto decimal com 2 casas ("150.00"), exatos e idênticos aos de REST e GraphQL.
+  string price = 3;
+  string tax = 4;
+  string final_price = 5;
+  string created_at = 6;
+}
+
+message ListOrdersResponse {
+  repeated Order orders = 1;
+}
+
+service OrderService {
+  rpc ListOrders(Blank) returns (ListOrdersResponse);
+}

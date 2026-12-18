@@ -1,0 +1,33 @@
+### 1. Criar primeiro pedido (REST -> HTTP 201)
+POST http://localhost:8000/order
+Content-Type: application/json
+
+{
+  "customer_name": "Ana Souza",
+  "price": 150.00,
+  "tax": 15.00
+}
+
+### 2. Criar segundo pedido distinto (REST -> HTTP 201)
+POST http://localhost:8000/order
+Content-Type: application/json
+
+{
+  "customer_name": "Bruno Lima",
+  "price": 299.90,
+  "tax": 20.10
+}
+
+### 3. Listar pedidos por REST (HTTP 200)
+GET http://localhost:8000/order
+Accept: application/json
+
+### 4. Conferir os mesmos pedidos por GraphQL (operação ListOrders)
+# Os ids devem ser os retornados nas requisições 1 e 2. gRPC: veja o comando grpcurl no README.
+POST http://localhost:8080/query
+Content-Type: application/json
+
+{
+  "operationName": "ListOrders",
+  "query": "query ListOrders { listOrders { id customerName price tax finalPrice createdAt } }"
+}

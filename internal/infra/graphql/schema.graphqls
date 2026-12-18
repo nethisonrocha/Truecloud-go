@@ -1,0 +1,15 @@
+type Order {
+  id: ID!
+  customerName: String!
+  "Valor decimal com 2 casas em texto, ex.: \"150.00\" (Float do GraphQL é ponto flutuante binário)."
+  price: String!
+  "Valor decimal com 2 casas em texto, ex.: \"15.00\"."
+  tax: String!
+  "price + tax, decimal com 2 casas em texto, ex.: \"165.00\"."
+  finalPrice: String!
+  createdAt: String!
+}
+
+type Query {
+  listOrders: [Order!]!
+}
